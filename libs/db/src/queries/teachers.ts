@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gte, inArray, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { courses, teachers } from "../schema";
@@ -65,3 +65,24 @@ export const getCounties = (scope: string) =>
 
 export const getOrganizations = (scope: string) =>
   getDistinctValues(scope, courses.organization);
+
+export interface OrganizationWithCount {
+  organization: string;
+  teacherCount: number;
+}
+
+export async function getOrganizationsWithTeacherCount(
+  scope: string,
+): Promise<OrganizationWithCount[]> {
+  const rows = await db
+    .select({
+      organization: courses.organization,
+      teacherCount: countDistinct(courses.teacherId),
+    })
+    .from(courses)
+    .where(eq(courses.scope, scope))
+    .groupBy(courses.organization)
+    .orderBy(desc(countDistinct(courses.teacherId)));
+
+  return rows;
+}

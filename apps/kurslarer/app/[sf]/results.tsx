@@ -1,5 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { Button } from "@digdir/designsystemet-react";
+import { getOrganizationsWithTeacherCount } from "@kursinfo/db";
 
+import { formatNumber } from "@/lib/format-number";
 import type { ParsedSearch } from "@/lib/search-params";
 import { searchTeachers } from "@/lib/teachers";
 import { TeacherItem } from "@/components/teacher-item";
@@ -12,16 +16,44 @@ export async function Results({
   search: ParsedSearch;
 }) {
   if (!search.query && !search.county.length && !search.organization.length) {
-    return <p>Søk, velg fylke eller organisasjon.</p>;
+    return (
+      <>
+        <p>Søk, velg fylke eller organisasjon.</p>
+        <Suspense>
+          <CachedIndex sf={sf} />
+        </Suspense>
+      </>
+    );
   }
 
   return (
     <Suspense
       key={[search.query, search.county, search.organization].flat().join("::")}
-      fallback={"Søker ..."}
+      fallback={<p>Søker ...</p>}
     >
       <CachedResults sf={sf} search={search} />
     </Suspense>
+  );
+}
+
+async function CachedIndex({ sf }: { sf: string }) {
+  "use cache";
+  const orgs = await getOrganizationsWithTeacherCount(sf);
+
+  if (!orgs.length) return null;
+
+  return (
+    <ul className="space-y-2 mt-10 grid grid-cols-1 w-fit -ml-4">
+      {orgs.map((item) => (
+        <li key={item.organization}>
+          <Button variant="tertiary" asChild className="w-full justify-start">
+            <Link href={{ query: { org: item.organization } }}>
+              {item.organization} ({formatNumber(item.teacherCount)})
+            </Link>
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
