@@ -6,6 +6,9 @@ import {
   Button,
   Checkbox,
   ChipRemovable,
+  Details,
+  DetailsContent,
+  DetailsSummary,
   Dialog,
   DialogBlock,
   DialogTrigger,
@@ -36,11 +39,13 @@ export function Search({
   const qRef = useRef<HTMLInputElement>(null);
   const { getCheckboxProps: getEmneCheckboxProps, setValue: setCountyValue } =
     useCheckboxGroup({
-      onChange: (nextValue) => handleChange("fylke", nextValue),
+      onChange: (nextValue: string | string[] | undefined) =>
+        handleChange("fylke", nextValue),
     });
   const { getCheckboxProps: getOrgCheckboxProps, setValue: setOrgValue } =
     useCheckboxGroup({
-      onChange: (nextValue) => handleChange("org", nextValue),
+      onChange: (nextValue: string | string[] | undefined) =>
+        handleChange("org", nextValue),
     });
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -70,6 +75,8 @@ export function Search({
   );
 
   const hasFilters = searchParams.has("fylke") || searchParams.has("org");
+  const countyCount = searchParams.getAll("fylke").length;
+  const orgCount = searchParams.getAll("org").length;
 
   const clearFilters = useCallback(() => {
     const params = new URLSearchParams(searchParams);
@@ -120,29 +127,43 @@ export function Search({
             <DialogBlock>
               <Heading level={1}>Velg filter</Heading>
             </DialogBlock>
-            <DialogBlock className="max-h-[calc(100vh-184px)] overflow-y-scroll">
-              <div className="flex flex-col my-8 gap-8">
-                <Fieldset>
-                  <FieldsetLegend>Fylker</FieldsetLegend>
-                  {counties.map((item) => (
-                    <Checkbox
-                      label={item}
-                      {...getEmneCheckboxProps(item)}
-                      key={item}
-                    />
-                  ))}
-                </Fieldset>
-                <Fieldset>
-                  <FieldsetLegend>Organisasjon</FieldsetLegend>
-                  {organizations.map((item) => (
-                    <Checkbox
-                      label={item}
-                      {...getOrgCheckboxProps(item)}
-                      key={item}
-                    />
-                  ))}
-                </Fieldset>
-              </div>
+            <DialogBlock className="max-h-[calc(100vh-184px)] h-full overflow-y-scroll">
+              <Details>
+                <DetailsSummary>
+                  Organisasjon{orgCount > 0 && ` (${orgCount})`}
+                </DetailsSummary>
+                <DetailsContent>
+                  <Fieldset>
+                    <FieldsetLegend className="sr-only">
+                      Organisasjon
+                    </FieldsetLegend>
+                    {organizations.map((item) => (
+                      <Checkbox
+                        label={item}
+                        {...getOrgCheckboxProps(item)}
+                        key={item}
+                      />
+                    ))}
+                  </Fieldset>
+                </DetailsContent>
+              </Details>
+              <Details>
+                <DetailsSummary>
+                  Fylker{countyCount > 0 && ` (${countyCount})`}
+                </DetailsSummary>
+                <DetailsContent>
+                  <Fieldset>
+                    <FieldsetLegend className="sr-only">Fylker</FieldsetLegend>
+                    {counties.map((item) => (
+                      <Checkbox
+                        label={item}
+                        {...getEmneCheckboxProps(item)}
+                        key={item}
+                      />
+                    ))}{" "}
+                  </Fieldset>
+                </DetailsContent>
+              </Details>
             </DialogBlock>
             <DialogBlock className="flex gap-4">
               <Button
@@ -213,41 +234,5 @@ export function Search({
         })}
       </div>
     </div>
-  );
-}
-
-function CheckboxGroup({
-  legend,
-  name,
-  values,
-  checked,
-}: {
-  legend: string;
-  name: string;
-  values: string[];
-  checked: string[];
-}) {
-  if (values.length === 0) return null;
-  return (
-    <details open={checked.length > 0}>
-      <summary>
-        {legend}
-        {checked.length > 0 && ` (${checked.length})`}
-      </summary>
-      <fieldset className="mt-2 grid gap-2 sm:grid-cols-2">
-        <legend className="sr-only">{legend}</legend>
-        {values.map((value) => (
-          <label key={value} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              name={name}
-              value={value}
-              defaultChecked={checked.includes(value)}
-            />
-            {value}
-          </label>
-        ))}
-      </fieldset>
-    </details>
   );
 }
