@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
-import { Tag } from "@digdir/designsystemet-react";
+import { Alert, Paragraph } from "@digdir/designsystemet-react";
 import { HeartIcon } from "@phosphor-icons/react/ssr";
 
 import { sfNames } from "@/lib/sf";
@@ -12,7 +12,7 @@ export function generateStaticParams() {
 }
 
 export const metadata: Metadata = {
-  title: "Kurslærer-katalog",
+  title: "Kurslærer-oversikt",
   description: "Finn kurslærer med riktig erfaring og kompetanse",
 };
 
@@ -27,12 +27,17 @@ export default function SfLayout({
     <div className="relative min-h-screen flex flex-col gap-6">
       <header className="bg-accent text-accent-foreground py-6 border-b">
         <div className="container">
-          <Suspense fallback={<Heading />}>
-            <ScopedHeading params={params} />
-          </Suspense>
-          <p className="text-muted-foreground">
-            Finn kurslærer med riktig erfaring og kompetanse.
-          </p>
+          <div className="max-w-prose space-y-4">
+            <Suspense fallback={<Heading />}>
+              <ScopedHeading params={params} />
+            </Suspense>
+            <Suspense>
+              <ScopedLead params={params} />
+            </Suspense>
+            <Alert role="status" data-color="info">
+              <Paragraph>Siden er under utvikling.</Paragraph>
+            </Alert>
+          </div>
         </div>
       </header>
       <main className="container">{children}</main>
@@ -53,14 +58,10 @@ function Heading({ sf }: { sf?: string }) {
   return (
     <h1 className="text-2xl font-semibold">
       {sf ? (
-        <Link href={`/${sf}`}>Kurslærer-katalog</Link>
+        <Link href={`/${sf}`}>Kurslærer-oversikt</Link>
       ) : (
-        "Kurslærer-katalog"
-      )}{" "}
-      <Tag variant="outline" className="align-text-top">
-        beta
-      </Tag>
-      {sf && <> for {sfNames.get(sf)}</>}
+        "Kurslærer-oversikt"
+      )}
     </h1>
   );
 }
@@ -68,4 +69,15 @@ function Heading({ sf }: { sf?: string }) {
 async function ScopedHeading({ params }: { params: Promise<{ sf: string }> }) {
   const { sf } = await params;
   return <Heading sf={sf} />;
+}
+
+async function ScopedLead({ params }: { params: Promise<{ sf: string }> }) {
+  const { sf } = await params;
+  return (
+    <Paragraph className="text-muted-foreground">
+      Her kan du finne kurslærere som har holdt kurs i{" "}
+      <strong>{sfNames.get(sf)}</strong> sine medlemsorganisasjoner det siste
+      året.
+    </Paragraph>
+  );
 }
